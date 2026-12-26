@@ -1,5 +1,5 @@
 ifeq ($(strip $(DEVKITPRO)),)
-$(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/devkitpro")
+$(error "Please set DEVKITPRO in your environment.")
 endif
 
 include $(DEVKITPRO)/libnx/switch_rules
@@ -13,17 +13,16 @@ BUILD           := build
 SOURCES         := source
 INCLUDES        := source
 
-CFLAGS          := -g -Wall -O2 -ffunction-sections $(ARCH) $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) $(INCLUDE) -D__SWITCH__
+CFLAGS          := -g -Wall -O2 -ffunction-sections $(ARCH) $(INCLUDE) -I$(CURDIR)/$(SOURCES) -D__SWITCH__
 CXXFLAGS        := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
-ASFLAGS         := -g $(ARCH) $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir))
+ASFLAGS         := -g $(ARCH) -I$(CURDIR)/$(SOURCES)
 LDFLAGS         := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
-
 LIBS            := -lnx
 
-export OUTPUT    := $(CURDIR)/$(TARGET)
-export TOPDIR    := $(CURDIR)
-export VPATH     := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
-export DEPSDIR   := $(CURDIR)/$(BUILD)
+export OUTPUT   := $(CURDIR)/$(TARGET)
+export TOPDIR   := $(CURDIR)
+export VPATH    := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+export DEPSDIR  := $(CURDIR)/$(BUILD)
 
 CFILES          := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES        := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
@@ -32,20 +31,18 @@ SFILES          := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 export OFILES_BIN := $(addsuffix .o,$(BINFILES))
 export OFILES_SRC := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 export OFILES     := $(OFILES_SRC) $(OFILES_BIN)
-export _GFILES     := $(addprefix $(CURDIR)/$(BUILD)/,$(OFILES))
-
+export _GFILES    := $(addprefix $(CURDIR)/$(BUILD)/,$(OFILES))
 export eboot      := $(OUTPUT).elf
 export nro_target := $(OUTPUT).nro
 
 .PHONY: all clean
 
 all: $(nro_target)
-
 $(nro_target): $(eboot)
 $(eboot): $(OFILES)
 
 -include $(DEPSDIR)/*.d
 
 clean:
-@echo "clean ... "
-@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp
+	@echo "clean ... "
+	@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp
