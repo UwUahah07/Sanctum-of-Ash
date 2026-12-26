@@ -20,12 +20,11 @@ jobs:
         run: |
           mkdir -p build
           make -j"$(nproc)"
+          ls -la *.nro
 
       - name: Upload NRO artifact
         uses: actions/upload-artifact@v4
         with:
           name: Sanctum-of-Ash-nro
-          path: |
-            *.nro
-            !*.elf
+          path: "*.nro"
           if-no-files-found: error
