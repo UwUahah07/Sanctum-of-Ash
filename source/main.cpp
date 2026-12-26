@@ -1,6 +1,9 @@
 #include <switch.h>
+
 #include <cstdio>
+#include <cstdint>
 #include <vector>
+
 #include "weapon_gen.hpp"
 
 int main(int argc, char** argv) {
@@ -9,40 +12,67 @@ int main(int argc, char** argv) {
 
     consoleInit(nullptr);
 
-    padConfigureInput(1, HidNpadIdType_NoPads);
+    padConfigureInput(1, HidNpadIdType_No8);
     PadState pad;
     padInitializeDefault(&pad);
 
     std::vector<WeaponBase> bases = {
-        {1, "Revolver", FireMode::SemiAuto, 24.f, 0.28f, 1.1f, 6, 1, 1.5f, 1.1f, 1.0f, 1, true},
-        {2, "Shotgun",  FireMode::Scatter,  14.f, 0.55f, 1.3f, 2, 7, 14.f, 2.4f, 2.2f, 1, false},
-    };
-    std::vector<AmmoType> ammos = {
-        {1, "Lead",   Element::Lead,   1.00f, 1.0f, 0, 0xC8C8D0FFu},
-        {2, "Silver", Element::Silver, 1.15f, 1.1f, 2, 0x9AD8FFFFu},
-    };
-    std::vector<Mutator> mutators = {
-        {1, "Ricochet", MutatorFlag::Ricochet, 0.95f, 1.0f, 1.0f, 1.0f, 0, 0.0f, 0.0f, 1.2f},
-        {2, "Cursed",   MutatorFlag::CursedMag, 1.35f, 1.2f, 0.8f, 1.3f, 6, 0.0f, 0.0f, 0.5f},
+        {1, "Ash Flintlock", FireMode::Semi, 28.0f, 0.35f, 1.4f, 6, 1, 2.0f, 0.18f, 6.0f, 1, false}
     };
 
+    std::vector<AmmoType> ammos = {
+        {1, "Iron Slug", Element::Physical, 0xD0D0D0FF, 1.0f, 0.15f}
+    };
+
+    std::vector<Mutator> mutators;
+    {
+        Mutator ricochet{};
+        ricochet.id = 1;
+        ricochet.name = "Ricochet";
+        ricochet.flags = static_cast<uint32_t>(MutatorFlag::Ricochet);
+        ricochet.weight = 1.2f;
+        ricochet.damageMult = 0.95f;
+        ricochet.fireRateMult = 1.0f;
+        ricochet.reloadMult = 1.0f;
+        ricochet.recoilMult = 1.0f;
+        ricochet.magDelta = 0;
+        ricochet.lifesteal = 0.0f;
+        ricochet.blastRadius = 0.0f;
+        mutators.push_back(ricochet);
+
+        Mutator cursed{};
+        cursed.id = 2;
+        cursed.name = "Cursed";
+        cursed.flags = static_cast<uint32_t>(MutatorFlag::CursedMag);
+        cursed.weight = 0.5f;
+        cursed.damageMult = 1.35f;
+        cursed.fireRateMult = 1.2f;
+        cursed.reloadMult = 0.8f;
+        cursed.recoilMult = 1.3f;
+        cursed.magDelta = 6;
+        cursed.lifesteal = 0.0f;
+        cursed.blastRadius = 0.0f;
+        mutators.push_back(cursed);
+    }
+
     WeaponGenerator gen(bases, ammos, mutators);
-    GeneratedWeapon w = gen.generate(0xA5H07ULL, 1, 0.2f);
+    GeneratedWeapon w = gen.generate(0xA507ULL, 1, 0.2f);
 
     std::printf("Sanctum of Ash - NRO test\n");
     std::printf("Weapon: %s\n", w.title.c_str());
-    std::printf("DMG: %.1f | MAG: %d | PELLETS: %d\n", w.damage, w.magSize, w.pellets);
+    std::printf("Damage: %.1f | Mag: %d\n", w.damage, w.magSize);
     std::printf("Press + to exit.\n");
+    consoleUpdate(nullptr);
 
     while (appletMainLoop()) {
         padUpdate(&pad);
         u64 kDown = padGetButtonsDown(&pad);
-        if (kDown & HidNpadButton_Plus) break;
-
+        if (kDown & HidNpadButton_Plus) {
+            break;
+        }
         consoleUpdate(nullptr);
     }
 
     consoleExit(nullptr);
     return 0;
 }
-
