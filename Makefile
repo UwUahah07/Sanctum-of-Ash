@@ -52,5 +52,5 @@ $(eboot): $(OFILES)
 -include $(DEPSDIR)/*.d
 
 clean:
-@echo "clean ... "
-@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp
+	@echo "clean ... "
+	@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp
