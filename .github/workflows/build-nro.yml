@@ -10,31 +10,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    env:
-      DEVKITPRO: /opt/devkitpro
-      DEVKITARM: /opt/devkitpro/devkitARM
-      DEVKITPPC: /opt/devkitpro/devkitPPC
-      PATH: /opt/devkitpro/tools/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    container: devkitpro/devkita64
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install devkitPro pacman
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends curl ca-certificates gnupg make
-
-          curl -fsSL https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash
-
-          sudo dkp-pacman -Syu --noconfirm
-          sudo dkp-pacman -S --noconfirm switch-dev
-
       - name: Build NRO
         run: |
-          set -euo pipefail
           make -j"$(nproc)"
 
       - name: Upload NRO artifact
