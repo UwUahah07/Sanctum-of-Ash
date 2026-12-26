@@ -26,12 +26,11 @@ export OFILES     := $(OFILES_SRC) $(OFILES_BIN)
 export _GFILES    := $(addprefix $(CURDIR)/$(BUILD)/,$(OFILES))
 
 export INCLUDE    := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) -I$(DEVKITPRO)/libnx/include -I$(DEVKITPRO)/portlibs/switch/include
-export ARCH       := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 export CFLAGS     := -g -Wall -O2 -ffunction-sections $(ARCH) $(INCLUDE) -D__SWITCH__
 export CXXFLAGS   := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 export ASFLAGS    := -g $(ARCH) $(INCLUDE)
-export LDFLAGS    := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -L$(DEVKITPRO)/libnx/lib -L$(DEVKITPRO)/portlibs/switch/lib -Wl,-Map,$(CURDIR)/$(BUILD)/$(TARGET).map
-export LIBS       := -lnx
+export LDFLAGS    := -specs=$(DEVKITPRO)/libnx/switch.specs -g -Wl,-Map,$(CURDIR)/$(BUILD)/$(TARGET).map
+export LIBS       := -L$(DEVKITPRO)/libnx/lib -L$(DEVKITPRO)/portlibs/switch/lib -lnx
 
 export eboot      := $(CURDIR)/$(TARGET).elf
 export nro_target := $(CURDIR)/$(TARGET).nro

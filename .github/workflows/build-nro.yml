@@ -17,6 +17,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build NRO
+        env:
+          DEVKITPRO: /opt/devkitpro
         run: |
           mkdir -p build
           make -j"$(nproc)"
