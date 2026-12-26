@@ -89,7 +89,7 @@ struct GeneratedWeapon {
     std::string title;
     FireMode mode;
     Element element;
-    uint32_t flags = MutatorFlag::None;
+    uint32_t flags = static_cast<uint32_t>(MutatorFlag::None);
     uint32_t tintRgba = 0xFFFFFFFFu;
 
     float damage = 10.0f;
