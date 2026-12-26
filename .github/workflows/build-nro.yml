@@ -18,6 +18,7 @@ jobs:
 
       - name: Build NRO
         run: |
+          mkdir -p build
           make -j"$(nproc)"
 
       - name: Upload NRO artifact

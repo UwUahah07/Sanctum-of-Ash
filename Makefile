@@ -13,12 +13,12 @@ BUILD           := build
 SOURCES         := source
 INCLUDES        := source
 
-CFLAGS          := -g -Wall -O2 -ffunction-sections $(INCLUDE) -D__SWITCH__
+CFLAGS          := -g -Wall -O2 -ffunction-sections $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) -D__SWITCH__
 CFLAGS          += -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
 CXXFLAGS        := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++17
 
-ASFLAGS         := -g $(INCLUDE)
+ASFLAGS         := -g $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir))
 LDFLAGS         := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
 
 LIBS            := -lnx
@@ -52,6 +52,5 @@ $(eboot): $(OFILES)
 -include $(DEPSDIR)/*.d
 
 clean:
-	@echo "clean ... "
-	@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp
-
+@echo "clean ... "
+@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).nro $(OUTPUT).nacp

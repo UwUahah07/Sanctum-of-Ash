@@ -1,155 +1,124 @@
-#pragma once
+#include "weapon_gen.hpp"
 
-#include <array>
-#include <cstdint>
-#include <string>
-#include <vector>
+#include <algorithm>
+#include <cmath>
 
-enum class FireMode : uint8_t {
-    SemiAuto,
-    Burst,
-    FullAuto,
-    Scatter,
-    Beam
-};
+WeaponGenerator::WeaponGenerator(
+    std::vector<WeaponBase> bases,
+    std::vector<AmmoType> ammos,
+    std::vector<Mutator> mutators
+)
+    : bases_(std::move(bases))
+    , ammos_(std::move(ammos))
+    , mutators_(std::move(mutators)) {}
 
-enum class Element : uint8_t {
-    Lead,
-    Silver,
-    Ash,
-    Blood,
-    Static
-};
+Rarity WeaponGenerator::rollRarity(XorShift64& rng, int floorLevel, float luck) const {
+    const float bonus = std::clamp(floorLevel * 0.03f + luck * 0.15f, 0.0f, 0.45f);
+    const float r = rng.rangeFloat(0.0f, 1.0f);
 
-enum class Rarity : uint8_t {
-    Common,
-    Consecrated,
-    Cursed,
-    Relic
-};
+    if (r < 0.04f + bonus * 0.15f) return Rarity::Relic;
+    if (r < 0.16f + bonus * 0.35f) return Rarity::Cursed;
+    if (r < 0.46f + bonus * 0.50f) return Rarity::Consecrated;
+    return Rarity::Common;
+}
 
-enum class MutatorFlag : uint32_t {
-    None             = 0,
-    Ricochet         = 1u << 0,
-    JumpRecoilBoost  = 1u << 1,
-    ReloadBlast      = 1u << 2,
-    VampiricCrit     = 1u << 3,
-    CursedMag        = 1u << 4,
-    PierceArmor      = 1u << 5
-};
+int WeaponGenerator::pickWeightedMutator(XorShift64& rng, uint16_t excludeId) const {
+    float total = 0.0f;
+    for (const auto& m : mutators_) {
+        if (m.id != excludeId && m.weight > 0.0f) {
+            total += m.weight;
+        }
+    }
+    if (total <= 0.0f) return -1;
 
-struct WeaponBase {
-    uint16_t id;
-    std::string name;
-    FireMode mode;
-    float baseDamage;
-    float fireInterval;     // сек между выстрелами
-    float reloadTime;       // сек на перезарядку
-    int magSize;
-    int pellets;
-    float spreadDeg;
-    float recoil;
-    float knockback;
-    int burstCount;
-    bool bayonet;           // ближний добивающий удар в упор
-};
+    float pick = rng.rangeFloat(0.0f, total);
+    for (size_t i = 0; i < mutators_.size(); ++i) {
+        const auto& m = mutators_[i];
+        if (m.id == excludeId || m.weight <= 0.0f) continue;
+        pick -= m.weight;
+        if (pick <= 0.0f) return static_cast<int>(i);
+    }
+    return static_cast<int>(mutators_.size() - 1);
+}
 
-struct AmmoType {
-    uint16_t id;
-    std::string name;
-    Element element;
-    float damageMult;
-    float speedMult;
-    int armorPierce;
-    uint32_t tintRgba;
-};
+GeneratedWeapon WeaponGenerator::generate(uint64_t seed, int floorLevel, float luck) const {
+    XorShift64 rng(seed);
+    GeneratedWeapon out{};
+    out.seed = seed;
+    out.flags = static_cast<uint32_t>(MutatorFlag::None);
 
-struct Mutator {
-    uint16_t id;
-    std::string name;
-    uint32_t flags;
-    float damageMult;
-    float fireRateMult;
-    float reloadMult;
-    float recoilMult;
-    int magDelta;
-    float lifesteal;        // доля урона при крите
-    float blastRadius;      // радиус взрыва при перезарядке
-    float weight;           // вес для взвешенного дропа
-};
-
-struct GeneratedWeapon {
-    uint64_t seed;
-    Rarity rarity;
-    uint16_t baseId;
-    uint16_t ammoId;
-    std::array<uint16_t, 2> mutatorIds{0, 0};
-    uint8_t mutatorCount = 0;
-
-    std::string title;
-    FireMode mode;
-    Element element;
-    uint32_t flags = MutatorFlag::None;
-    uint32_t tintRgba = 0xFFFFFFFFu;
-
-    float damage = 10.0f;
-    float fireInterval = 0.25f;
-    float reloadTime = 1.0f;
-    int magSize = 6;
-    int pellets = 1;
-    float spreadDeg = 0.0f;
-    float recoil = 1.0f;
-    float knockback = 1.0f;
-    int burstCount = 1;
-    bool bayonet = false;
-
-    float lifesteal = 0.0f;
-    float blastRadius = 0.0f;
-    int armorPierce = 0;
-};
-
-class XorShift64 {
-public:
-    explicit XorShift64(uint64_t state) : state_(state ? state : 0x9E3779B97F4A7C15ULL) {}
-
-    uint64_t next() {
-        uint64_t x = state_;
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-        return state_ = x;
+    if (bases_.empty() || ammos_.empty()) {
+        out.title = "Empty Arsenal";
+        return out;
     }
 
-    float rangeFloat(float minVal, float maxVal) {
-        const double norm = static_cast<double>(next() >> 11) / static_cast<double>(1ULL << 53);
-        return minVal + static_cast<float>(norm) * (maxVal - minVal);
+    const auto& base = bases_[static_cast<size_t>(rng.rangeInt(0, static_cast<int>(bases_.size()) - 1))];
+    const auto& ammo = ammos_[static_cast<size_t>(rng.rangeInt(0, static_cast<int>(ammos_.size()) - 1))];
+    out.rarity = rollRarity(rng, floorLevel, luck);
+
+    out.baseId = base.id;
+    out.ammoId = ammo.id;
+    out.mode = base.mode;
+    out.element = ammo.element;
+    out.tintRgba = ammo.tintRgba;
+    out.bayonet = base.bayonet;
+
+    const float floorScale = 1.0f + std::max(0, floorLevel - 1) * 0.14f;
+    const float rarityScale =
+        (out.rarity == Rarity::Common)      ? 1.00f :
+        (out.rarity == Rarity::Consecrated) ? 1.18f :
+        (out.rarity == Rarity::Cursed)      ? 1.32f : 1.50f;
+
+    const float rollVariance = rng.rangeFloat(0.92f, 1.10f);
+
+    out.damage = base.baseDamage * ammo.damageMult * floorScale * rarityScale * rollVariance;
+    out.fireInterval = base.fireInterval;
+    out.reloadTime = base.reloadTime;
+    out.magSize = std::max(1, base.magSize);
+    out.pellets = base.pellets;
+    out.spreadDeg = base.spreadDeg;
+    out.recoil = base.recoil;
+    out.knockback = base.knockback;
+    out.burstCount = base.burstCount;
+    out.armorPierce = ammo.armorPierce;
+
+    const int desiredMutators =
+        (out.rarity == Rarity::Common)      ? rng.rangeInt(0, 1) :
+        (out.rarity == Rarity::Consecrated) ? 1 : 2;
+
+    uint16_t lastId = 0;
+    for (int i = 0; i < desiredMutators && out.mutatorCount < 2; ++i) {
+        const int idx = pickWeightedMutator(rng, lastId);
+        if (idx < 0) break;
+
+        const auto& m = mutators_[static_cast<size_t>(idx)];
+        out.mutatorIds[out.mutatorCount++] = m.id;
+        lastId = m.id;
+
+        out.flags |= m.flags;
+        out.damage *= m.damageMult;
+        out.fireInterval = std::max(0.04f, out.fireInterval / std::max(0.2f, m.fireRateMult));
+        out.reloadTime = std::max(0.25f, out.reloadTime * m.reloadMult);
+        out.recoil *= m.recoilMult;
+        out.magSize = std::max(1, out.magSize + m.magDelta);
+        out.lifesteal = std::max(out.lifesteal, m.lifesteal);
+        out.blastRadius = std::max(out.blastRadius, m.blastRadius);
     }
 
-    int rangeInt(int minVal, int maxVal) {
-        if (maxVal <= minVal) return minVal;
-        return minVal + static_cast<int>(next() % static_cast<uint64_t>(maxVal - minVal + 1));
+    out.title.clear();
+    if (out.mutatorCount > 0) {
+        for (const auto& m : mutators_) {
+            if (m.id == out.mutatorIds[0]) {
+                out.title += m.name;
+                out.title += " ";
+                break;
+            }
+        }
     }
+    out.title += base.name;
+    out.title += " (";
+    out.title += ammo.name;
+    out.title += ")";
 
-private:
-    uint64_t state_;
-};
-
-class WeaponGenerator {
-public:
-    WeaponGenerator(
-        std::vector<WeaponBase> bases,
-        std::vector<AmmoType> ammos,
-        std::vector<Mutator> mutators
-    );
-
-    GeneratedWeapon generate(uint64_t seed, int floorLevel, float luck = 0.0f) const;
-
-private:
-    std::vector<WeaponBase> bases_;
-    std::vector<AmmoType> ammos_;
-    std::vector<Mutator> mutators_;
-
-    Rarity rollRarity(XorShift64& rng, int floorLevel, float luck) const;
-    int pickWeightedMutator(XorShift64& rng, uint16_t excludeId) const;
-};
-
+    return out;
+}
