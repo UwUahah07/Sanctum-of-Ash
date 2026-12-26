@@ -17,11 +17,11 @@ int main(int argc, char** argv) {
     padInitializeDefault(&pad);
 
     std::vector<WeaponBase> bases = {
-        {1, "Ash Flintlock", FireMode::Semi, 28.0f, 0.35f, 1.4f, 6, 1, 2.0f, 0.18f, 6.0f, 1, false}
+        {1, "Ash Flintlock", FireMode::SemiAuto, 28.0f, 0.35f, 1.4f, 6, 1, 2.0f, 0.18f, 6.0f, 1, false}
     };
 
     std::vector<AmmoType> ammos = {
-        {1, "Iron Slug", Element::Physical, 0xD0D0D0FF, 1.0f, 0.15f}
+        {1, "Iron Slug", Element::Lead, 1.0f, 1.0f, 1, 0xD0D0D0FFu}
     };
 
     std::vector<Mutator> mutators;
@@ -30,7 +30,6 @@ int main(int argc, char** argv) {
         ricochet.id = 1;
         ricochet.name = "Ricochet";
         ricochet.flags = static_cast<uint32_t>(MutatorFlag::Ricochet);
-        ricochet.weight = 1.2f;
         ricochet.damageMult = 0.95f;
         ricochet.fireRateMult = 1.0f;
         ricochet.reloadMult = 1.0f;
@@ -38,13 +37,13 @@ int main(int argc, char** argv) {
         ricochet.magDelta = 0;
         ricochet.lifesteal = 0.0f;
         ricochet.blastRadius = 0.0f;
+        ricochet.weight = 1.2f;
         mutators.push_back(ricochet);
 
         Mutator cursed{};
         cursed.id = 2;
         cursed.name = "Cursed";
         cursed.flags = static_cast<uint32_t>(MutatorFlag::CursedMag);
-        cursed.weight = 0.5f;
         cursed.damageMult = 1.35f;
         cursed.fireRateMult = 1.2f;
         cursed.reloadMult = 0.8f;
@@ -52,6 +51,7 @@ int main(int argc, char** argv) {
         cursed.magDelta = 6;
         cursed.lifesteal = 0.0f;
         cursed.blastRadius = 0.0f;
+        cursed.weight = 0.5f;
         mutators.push_back(cursed);
     }
 
